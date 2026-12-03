@@ -1,4 +1,4 @@
-# BOOKD — v1.38
+# BOOKD — v1.39
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -271,3 +271,10 @@ Before: a shoot with an even number of photos pushed the next credit page to the
 - The proof email now has a reply-to (the admin inbox), so the customer can simply answer it.
 - A proof cannot be **approved** while the shipping address is incomplete (same rule as v1.37): the customer is told what is
   missing and sent to step 02.
+
+## v1.39 — More memory and time for building proofs
+- "Build new proof" failed with "Request failed (500)" on a book of 32 full-size professional photos (BK-1007): the server
+  ran out of memory while holding the interior, cover and preview PDFs at once.
+- Vercel project setting **Function CPU** moved from Standard (1 vCPU, 2 GB) to **Performance (2 vCPUs, 4 GB)**.
+- Time limit of the admin and portal functions raised from 60 to 300 seconds (`vercel.json`).
+- This is a stopgap. The lasting fix is to resize photos to print resolution and build the three PDFs one at a time.

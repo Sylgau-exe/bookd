@@ -1,8 +1,8 @@
 {
   "cleanUrls": true,
   "functions": {
-    "api/admin/[action].js": { "maxDuration": 60, "includeFiles": "fonts/**" },
-    "api/portal/[action].js": { "maxDuration": 60, "includeFiles": "fonts/**" },
+    "api/admin/[action].js": { "maxDuration": 300, "includeFiles": "fonts/**" },
+    "api/portal/[action].js": { "maxDuration": 300, "includeFiles": "fonts/**" },
     "api/cron/lulu-sync.js": { "maxDuration": 60 },
     "api/lulu-webhook.js": { "maxDuration": 30 }
   },
