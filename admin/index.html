@@ -356,7 +356,8 @@ async function viewOrder(id) {
         <h2>Order details</h2>
         <div class="grid2"><label>Customer name<input name="customer_name" value="${esc(o.customer_name)}"></label><label>Email<input name="customer_email" type="email" value="${esc(o.customer_email)}"></label></div>
         <div class="grid3"><label>Package<select name="package">${Object.entries(META.packages).map(([k, p]) => `<option value="${k}" ${k === o.package ? 'selected' : ''}>${p.label}</option>`).join('')}</select></label>
-          <label>Cover <span class="small muted">(customer’s choice)</span><select name="cover">${coverOptions(o.cover)}</select></label></div>
+          <label>Cover <span class="small muted">(customer’s choice)</span><select name="cover">${coverOptions(o.cover)}</select></label>
+          <label>Front cover <span class="small muted">(v1.40)</span><select name="cover_plain"><option value="0" ${o.cover_plain ? '' : 'selected'}>Photo + title</option><option value="1" ${o.cover_plain ? 'selected' : ''}>Photo only — no text</option></select></label></div>
         <div class="grid3"><label>Copies<input name="copies" type="number" min="1" max="50" value="${o.copies}"></label><label>Price (USD)<input name="price_usd" type="number" step="0.01" value="${o.price_usd ?? ''}"></label></div>
         <div class="row"><button class="btn small" type="button" id="recalc">Recalculate price from package + cover + copies</button></div>
         <!-- v1.36 — dust jacket edition (preview + Lulu price for now) -->
@@ -405,7 +406,7 @@ async function viewOrder(id) {
   $('#send-portal').onclick = async () => { try { const r = await post('send-portal', { id }); toast(r.emailed ? 'Link emailed to customer' : 'Email not configured — copy the link'); reload(); } catch (e) { toast(e.message); } };
   $('#details').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), body = { id };
-    for (const k of ['customer_name', 'customer_email', 'package', 'cover', 'copies', 'price_usd', 'shipping_usd', 'ship_name', 'phone', 'ship_address', 'ship_city', 'ship_region', 'ship_postal', 'ship_country', 'printer', 'printer_order_id', 'tracking', 'notes', 'jacket', 'jacket_linen', 'jacket_foil', 'sponsor_name', 'sponsor_note', 'sponsor_logo']) body[k] = f.get(k);
+    for (const k of ['customer_name', 'customer_email', 'package', 'cover', 'copies', 'price_usd', 'shipping_usd', 'ship_name', 'phone', 'ship_address', 'ship_city', 'ship_region', 'ship_postal', 'ship_country', 'printer', 'printer_order_id', 'tracking', 'notes', 'cover_plain', 'jacket', 'jacket_linen', 'jacket_foil', 'sponsor_name', 'sponsor_note', 'sponsor_logo']) body[k] = f.get(k);
     body.deposit_paid = f.get('deposit_paid') === 'on'; body.balance_paid = f.get('balance_paid') === 'on';
     try { await post('order-update', body); toast('Saved'); reload(); } catch (err) { toast(err.message); }
   };

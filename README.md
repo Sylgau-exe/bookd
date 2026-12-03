@@ -1,4 +1,4 @@
-# BOOKD — v1.39
+# BOOKD — v1.40
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -278,3 +278,11 @@ Before: a shoot with an even number of photos pushed the next credit page to the
 - Vercel project setting **Function CPU** moved from Standard (1 vCPU, 2 GB) to **Performance (2 vCPUs, 4 GB)**.
 - Time limit of the admin and portal functions raised from 60 to 300 seconds (`vercel.json`).
 - This is a stopgap. The lasting fix is to resize photos to print resolution and build the three PDFs one at a time.
+
+## v1.40 — Front cover with the photo only
+- New choice in the admin, Order details: **Front cover → Photo + title** (as before, the default) or **Photo only — no text**.
+- Photo only: the front cover carries the cover photo and nothing else — no dark band, no name, no role, no BOOKD mark.
+  For a cover image that already has its own title and graphic design (first asked by Yves for BK-1007).
+- The spine and the back cover do not change. The same choice applies to the front of a dust jacket.
+- Build a new proof after changing it. The cover photo still fills the whole front and is cropped where its shape differs
+  from the page (8.5 x 11 in), so keep titles and logos away from the edges of the image.

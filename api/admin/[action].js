@@ -22,7 +22,8 @@ const token = () => crypto.randomBytes(24).toString('hex');
 const STATUS_KEYS = STATUSES.map(s => s[0]);
 const EDITABLE = ['status', 'customer_name', 'customer_email', 'phone', 'lang', 'package', 'copies', 'price_usd', 'shipping_usd', 'deposit_paid', 'balance_paid',
   'ship_name', 'ship_address', 'ship_city', 'ship_region', 'ship_postal', 'ship_country', 'printer', 'printer_order_id', 'tracking', 'notes', 'ship_level', 'template', 'ornament', 'ornament_color', 'photo_style', 'cover',
-  'jacket', 'sponsor_name', 'sponsor_note', 'sponsor_logo', 'jacket_linen', 'jacket_foil']; // v1.36 dust jacket edition
+  'jacket', 'sponsor_name', 'sponsor_note', 'sponsor_logo', 'jacket_linen', 'jacket_foil', // v1.36 dust jacket edition
+  'cover_plain']; // v1.40 front cover with the photo only
 
 async function loadOrder(id) {
   const order = await one('SELECT * FROM orders WHERE id=$1', [id]);
@@ -129,7 +130,7 @@ export default async function handler(req, res) {
           if (k === 'ornament_color') v = ornamentColor(v);
           if (k === 'photo_style') v = ['full', 'mix', 'gallery'].includes(v) ? v : 'full';
           if (k === 'cover') { v = normCover(v); if (!v) return fail(res, 400, 'Cover must be soft or hard'); }
-          if (k === 'jacket') v = v === true || v === '1' || v === 'on';
+          if (k === 'jacket' || k === 'cover_plain') v = v === true || v === '1' || v === 'on';
           if (k === 'jacket_linen') v = lulu.linenKey(v);
           if (k === 'jacket_foil') v = lulu.foilKey(v);
           if (k === 'sponsor_name') v = clip(v, 60);
