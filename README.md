@@ -1,4 +1,4 @@
-# BOOKD — v1.40
+# BOOKD — v1.41
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -286,3 +286,7 @@ Before: a shoot with an even number of photos pushed the next credit page to the
 - The spine and the back cover do not change. The same choice applies to the front of a dust jacket.
 - Build a new proof after changing it. The cover photo still fills the whole front and is cropped where its shape differs
   from the page (8.5 x 11 in), so keep titles and logos away from the edges of the image.
+
+## v1.41 — Photo-only cover shown correctly on the customer's proof page
+
+The on-screen "Cover" preview on the customer's proof page (/my, Your proof) always drew the name and role over the cover photo, even when the order was set to "Photo only — no text" (v1.40). The printed cover PDF was already right; only the on-screen preview was wrong. The preview now follows the proof's own setting (`layout.cover.plain`).
