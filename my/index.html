@@ -119,7 +119,7 @@ textarea{min-height:90px;resize:vertical}
 .pg dl{display:grid;grid-template-columns:auto 1fr;gap:1.2cqw 4cqw;margin:5cqw 0 0;font-size:2.9cqw}
 .pg dt{font-family:var(--mono);font-size:2.3cqw;letter-spacing:.12em;color:var(--page-muted);text-transform:uppercase;padding-top:.4cqw}
 .pg dd{margin:0}
-.pg .story{margin-top:auto;border-top:.3cqw solid var(--page-ink);padding-top:3cqw;font-family:var(--display);font-style:italic;font-size:3.6cqw;line-height:1.35}
+.pg .story{white-space:pre-line;margin-top:auto;border-top:.3cqw solid var(--page-ink);padding-top:3cqw;font-family:var(--display);font-style:italic;font-size:3.6cqw;line-height:1.35}
 .pg .bio{font-size:3.1cqw;margin-top:4cqw}
 .pg.blank{background:repeating-linear-gradient(45deg,#E9E4DA 0 10px,#E2DCD0 10px 20px)}
 .pg.closing .in{align-items:center;justify-content:center;text-align:center;gap:3cqw}
@@ -245,7 +245,7 @@ function paneAbout() {
   $('#pane').innerHTML = `<form class="card" id="f">
     <h2>About you</h2><p class="small muted">This becomes the first page of your book, facing your best smile.</p>
     <div class="grid2"><label>Name as printed in the book<input name="name" value="${esc(p.name || D.order.customer_name)}" ${dis()}></label><label>Discipline line (e.g. Model · Fashion and beauty)<input name="role" value="${esc(p.role)}" ${dis()}></label></div>
-    <label>Short bio (2–3 sentences)<textarea name="bio" maxlength="1200" ${dis()}>${esc(p.bio)}</textarea></label>
+    <label>Your bio — two or three sentences, or a longer text if you want it to fill the page<textarea name="bio" maxlength="3500" data-max="3500" ${dis()}>${esc(p.bio)}</textarea><span class="small muted count"></span></label>
     <div class="grid2"><label>Height (optional)<input name="height" value="${esc(p.height)}" ${dis()}></label><label>Languages<input name="languages" value="${esc(p.languages)}" ${dis()}></label></div>
     <div class="grid2"><label>Agency (optional)<input name="agency" value="${esc(p.agency)}" ${dis()}></label><label>Based in<input name="city" value="${esc(p.city)}" ${dis()}></label></div>
     <div class="grid2"><label>Contact line for the last page (email or agent)<input name="contact" value="${esc(p.contact)}" ${dis()}></label><label>Website or Instagram<input name="website" value="${esc(p.website)}" ${dis()}></label></div>
@@ -378,7 +378,7 @@ function shootCard(s) {
     <div><div class="small muted" style="margin-bottom:6px">Photographer’s photo or company logo (optional, shown small on the credit page)</div>
       <div class="credimg">${s.credit_image ? `<img class="${s.credit_image_kind === 'logo' ? 'logo' : 'portrait'}" src="${esc(s.credit_image)}" alt=""><button class="btn ghost small" data-cimgdel type="button" ${dis()}>Remove</button>` : ''}
       ${D.order.locked ? '' : `<label class="btn small">${s.credit_image ? 'Replace with a photo' : 'Add a photo of the photographer'}<input type="file" accept="image/jpeg,image/png" data-cimg="portrait" hidden></label><label class="btn small">${s.credit_image ? 'Replace with a logo' : 'Add a logo'}<input type="file" accept="image/jpeg,image/png" data-cimg="logo" hidden></label>`}</div></div>
-    <label>The story — fun, difficult, demanding? A few words about that day<textarea name="story" maxlength="800" ${dis()}>${esc(s.story)}</textarea></label>
+    <label>The story — fun, difficult, demanding? A few words about that day, or a longer text if you want it to fill the page<textarea name="story" maxlength="3000" data-max="3000" ${dis()}>${esc(s.story)}</textarea><span class="small muted count"></span></label>
     <div class="thumbs">${ph.map((p, k) => `<div class="th${p.role === 'cover' ? ' is-cover' : ''}"><img src="${esc(p.url)}" alt="" loading="lazy">${p.too_small ? '<span class="tag">TOO SMALL</span>' : ''}${p.role === 'cover' ? '<span class="tag cv">COVER</span>' : ''}${p.bio_pic ? '<span class="tag bp">BIO</span>' : ''}
       ${D.order.locked ? '' : `<div class="ops"><button data-left="${p.id}" type="button" title="Move earlier" ${k === 0 ? 'disabled' : ''}>◀</button><button data-cover="${p.id}" type="button" class="cvb">${p.role === 'cover' ? '★ Cover' : '☆ Cover'}</button><button data-bio="${p.id}" type="button" class="cvb" title="Show this photo small under your biography">${p.bio_pic ? '★ Bio' : '☆ Bio'}</button><button data-right="${p.id}" type="button" title="Move later" ${k === ph.length - 1 ? 'disabled' : ''}>▶</button><button data-del="${p.id}" type="button" title="Remove">✕</button></div>`}</div>`).join('')}<div class="up-slot"></div></div>
     ${D.order.locked ? '' : `<label class="drop" tabindex="0"><input type="file" accept="image/jpeg,image/png" multiple hidden><span>Add photos — tap to choose, or drop them here</span></label>`}
@@ -468,15 +468,24 @@ function ornSvg(type, num) {
   if (type === 'credit' && t.palette && o.color === 'accent') c = '#FFFFFF';
   return `<svg class="orn" viewBox="0 0 850 1100" preserveAspectRatio="none" aria-hidden="true">${L.orn.map(s => s.fill ? `<path d="${s.d}" fill="${c}" fill-opacity="${s.op ?? 1}"/>` : `<path d="${s.d}" fill="none" stroke="${c}" stroke-opacity="${s.op ?? 1}" stroke-width="${s.w || 1.5}"/>`).join('')}</svg>`;
 }
+// v1.42 — character counter under the bio and story boxes. The page is the real limit: long text is printed smaller.
+function countBox(t) { const c = t.parentElement.querySelector('.count'); if (!c) return; const n = t.value.length, max = +t.dataset.max;
+  c.textContent = `${n.toLocaleString('en')} of ${max.toLocaleString('en')} characters. A long text is printed smaller so it fills the page without going past the margins.${n >= max ? ' You have reached the maximum.' : ''}`; }
+document.addEventListener('input', e => { if (e.target.matches('textarea[data-max]')) countBox(e.target); });
+new MutationObserver(() => document.querySelectorAll('textarea[data-max]').forEach(t => { const c = t.parentElement.querySelector('.count'); if (c && !c.textContent) countBox(t); })).observe(document.documentElement, { childList: true, subtree: true });
+// v1.42 — on-screen proof: text that was fitted for print is also fitted on screen (the PDF stays the reference)
+function fitScreen() { document.querySelectorAll('#spreads .pg .in').forEach(box => { const t = box.querySelector('.story, .bio'); if (!t) return; const ins = box.querySelector('.insetbox');
+  const over = () => box.scrollHeight > box.clientHeight + 1 || (ins && ins.clientHeight < box.clientHeight * 0.12);
+  let k = 1; while (over() && k > 0.4) { k -= 0.04; t.style.fontSize = `calc(${t.dataset.fs}cqw * ${k.toFixed(2)})`; } }); }
 function pageHtml(p, idx) {
   const n = idx + 1, side = n % 2 ? 'r' : 'l', fol = p.type === 'blank' ? '' : `<span class="fol ${side}">${String(n).padStart(2, '0')}</span>`;
   const cnt = D.comments.filter(c => c.page === n).length; const badge = cnt ? `<span class="cnt">${cnt} comment${cnt > 1 ? 's' : ''}</span>` : '';
   const sel = selPage === n ? ' sel' : '';
   if (p.type === 'photo' && p.mode === 'duo') return `<div class="pg${sel}" data-page="${n}"><div class="duo">${p.items.map(it => `<img src="${esc(it.url)}" alt="">`).join('')}</div>${p.tooSmall ? '<span class="lr">TOO SMALL</span>' : ''}${badge}${fol}</div>`;
   if (p.type === 'photo') return `<div class="pg${sel}" data-page="${n}"><img class="${p.mode}" src="${esc(p.url)}" alt="">${p.tooSmall ? '<span class="lr">TOO SMALL</span>' : ''}${badge}${fol}</div>`;
-  if (p.type === 'credit') return `<div class="pg${sel}" data-page="${n}"${creditStyle(D.proof?.layout?.theme, p.num)}>${ornSvg('credit', p.num)}<div class="in"><div class="num">${String(p.num).padStart(2, '0')}</div><div class="kind">${esc(p.kind)}</div><div class="ttl">${esc(p.title)}</div><dl>${p.credits.map(c => `<dt>${esc(c.label)}</dt><dd>${esc(c.value)}</dd>`).join('')}</dl>${p.creditImage ? `<img class="cimg ${p.creditImage.kind}" src="${esc(p.creditImage.url)}" alt="">` : ''}${p.inset ? `<div class="insetbox"><img src="${esc(p.inset.url)}" alt=""></div>` : ''}${p.story ? `<div class="story">${esc(p.story)}</div>` : ''}</div>${badge}${fol}</div>`;
+  if (p.type === 'credit') return `<div class="pg${sel}" data-page="${n}"${creditStyle(D.proof?.layout?.theme, p.num)}>${ornSvg('credit', p.num)}<div class="in"><div class="num">${String(p.num).padStart(2, '0')}</div><div class="kind">${esc(p.kind)}</div><div class="ttl">${esc(p.title)}</div><dl>${p.credits.map(c => `<dt>${esc(c.label)}</dt><dd>${esc(c.value)}</dd>`).join('')}</dl>${p.creditImage ? `<img class="cimg ${p.creditImage.kind}" src="${esc(p.creditImage.url)}" alt="">` : ''}${p.inset ? `<div class="insetbox"><img src="${esc(p.inset.url)}" alt=""></div>` : ''}${p.story ? `<div class="story" data-fs="${(3.6 * (p.fit?.size || 13) / 13).toFixed(2)}" style="font-size:${(3.6 * (p.fit?.size || 13) / 13).toFixed(2)}cqw">${esc(p.story)}</div>` : ''}</div>${p.fit?.cut ? '<span class="lr">TEXT TOO LONG</span>' : ''}${badge}${fol}</div>`;
   if (p.type === 'opener') return `<div class="pg${sel}" data-page="${n}"${creditStyle(D.proof?.layout?.theme, p.num)}>${ornSvg('credit', p.num)}<div class="in" style="justify-content:center"><div class="num" style="font-size:34cqw">${String(p.num).padStart(2, '0')}</div><div class="kind" style="margin-top:5cqw">${esc(p.kind)}</div><div class="ttl" style="font-size:7cqw">${esc(p.title)}</div></div>${badge}${fol}</div>`;
-  if (p.type === 'bio') return `<div class="pg${sel}" data-page="${n}">${ornSvg('bio')}<div class="in"><div class="ttl" style="font-size:8cqw">${esc(p.name)}</div><div class="kind">${esc(p.role)}</div><div class="bio">${esc(p.bio)}</div>${p.photo ? `<div class="insetbox"><img src="${esc(p.photo.url)}" alt=""></div>` : ''}<dl style="margin-top:${p.photo ? 0 : 'auto'}">${p.facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl></div>${badge}${fol}</div>`;
+  if (p.type === 'bio') return `<div class="pg${sel}" data-page="${n}">${ornSvg('bio')}<div class="in"><div class="ttl" style="font-size:8cqw">${esc(p.name)}</div><div class="kind">${esc(p.role)}</div><div class="bio" data-fs="${(3.1 * (p.fit?.size || 11.5) / 11.5).toFixed(2)}" style="font-size:${(3.1 * (p.fit?.size || 11.5) / 11.5).toFixed(2)}cqw;white-space:pre-line">${esc(p.bio)}</div>${p.photo ? `<div class="insetbox"><img src="${esc(p.photo.url)}" alt=""></div>` : ''}<dl style="margin-top:${p.photo ? 0 : 'auto'}">${p.facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl></div>${p.fit?.cut ? '<span class="lr">TEXT TOO LONG</span>' : ''}${badge}${fol}</div>`;
   if (p.type === 'closing') return `<div class="pg closing${sel}" data-page="${n}">${ornSvg('closing')}<div class="in"><div class="ttl">${esc(p.name)}</div><div class="kind">${esc(p.contact)}</div><div class="kind">${esc(p.website)}</div></div>${badge}</div>`;
   return `<div class="pg blank" data-page="${n}"></div>`;
 }
@@ -514,6 +523,7 @@ function paneProof() {
       <label>Note (optional)<textarea id="dnote" style="min-height:60px"></textarea></label>
       <div class="row"><button class="btn primary" id="approve">Approve for print</button><button class="btn" id="changes">Ask for changes</button></div></div>` : ''}
   </div>`;
+  fitScreen(); document.fonts?.ready.then(fitScreen);
   $('#spreads').onclick = e => { const pg = e.target.closest('[data-page]'); if (!pg || !open) return; selPage = +pg.dataset.page === selPage ? null : +pg.dataset.page; paneProof(); $('#cbox')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   $('#refresh') && ($('#refresh').onclick = async () => { const b = $('#refresh'); b.disabled = true; b.textContent = 'Updating your book… (about 20 seconds)';
     try { const r = await api('proof-refresh', {}); toast(`Proof updated — version ${r.version}`); await load(); step = 'proof'; render(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Update my proof'; } });
