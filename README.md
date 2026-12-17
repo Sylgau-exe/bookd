@@ -1,4 +1,4 @@
-# BOOKD — v1.41
+# BOOKD — v1.42
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -290,3 +290,21 @@ Before: a shoot with an even number of photos pushed the next credit page to the
 ## v1.41 — Photo-only cover shown correctly on the customer's proof page
 
 The on-screen "Cover" preview on the customer's proof page (/my, Your proof) always drew the name and role over the cover photo, even when the order was set to "Photo only — no text" (v1.40). The printed cover PDF was already right; only the on-screen preview was wrong. The preview now follows the proof's own setting (`layout.cover.plain`).
+
+## v1.42 — Long stories and biographies fill their page (no more fixed character cut)
+
+Asked by Yves for BK-1007: he wanted more text on his introduction pages, but a story stopped at 800 characters and a
+biography at 1,200, with no warning.
+
+- The forms now accept a story of up to 3,000 characters and a biography of up to 3,500 (`lib/limits.js`), with a live
+  character counter under both boxes on the customer's page.
+- The printed page is the real limit. `lib/pdf.js` `fitText` gives each text the room it really has (under the credits
+  for a story, down to the facts for the biography) and prints a long text smaller, half a point at a time: story 13 pt
+  down to 9.5 pt, biography 11.5 pt down to 9 pt. Short texts print exactly as before.
+- Text never passes the margins. If it is still too long at the smallest size, only the lines that fit are printed,
+  ending on "…", and the proof's warnings give the number of characters left out. The customer's on-screen proof marks
+  that page TEXT TOO LONG.
+- The warnings also say when a text was printed smaller, and when a small photo (on a credit page or under the
+  biography) had no room and was not printed. Before, a small photo with no room disappeared without a word.
+- A credit page with a small photo keeps 1.8 in for the photo; the story takes the rest.
+- The customer's on-screen proof follows the fitted size. The PDF stays the reference.

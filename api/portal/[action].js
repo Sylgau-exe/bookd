@@ -7,6 +7,7 @@ import { PACKAGES, isLowRes, isTooSmall, upgradeSurcharge, shippingFor, coverOf,
 import { countryCode } from '../../lib/lulu.js';
 import { hasStripe as stripeOn } from '../../lib/stripe.js';
 import { KIND_LABELS } from '../../lib/layout.js';
+import { TEXT_LIMITS } from '../../lib/limits.js';
 import { balanceDue } from '../../lib/orders.js';
 import { buildProof } from '../../lib/proofs.js';
 import { hasStripe } from '../../lib/stripe.js';
@@ -71,7 +72,7 @@ export default async function handler(req, res) {
     switch (action) {
       case 'profile': {
         const pf = { ...(order.profile || {}) };
-        for (const k of PROFILE_KEYS) if (k in (body.profile || {})) pf[k] = clip(body.profile[k], k === 'bio' ? 1200 : 200);
+        for (const k of PROFILE_KEYS) if (k in (body.profile || {})) pf[k] = clip(body.profile[k], k === 'bio' ? TEXT_LIMITS.bio : 200);
         const vals = [JSON.stringify(pf)], sets = ['profile=$1'];
         for (const k of SHIP_KEYS) if (k in (body.ship || {})) { vals.push(clip(body.ship[k], 300)); sets.push(`${k}=$${vals.length}`); }
         vals.push(order.id);
@@ -84,11 +85,11 @@ export default async function handler(req, res) {
         const kind = KIND_LABELS[body.kind] ? body.kind : 'other';
         if (body.id) {
           if (!(await ownShoot(body.id))) return fail(res, 404, 'Shoot not found');
-          await q('UPDATE shoots SET kind=$1, title=$2, credits=$3, story=$4 WHERE id=$5', [kind, clip(body.title, 120), JSON.stringify(credits), clip(body.story, 800), parseInt(body.id, 10)]);
+          await q('UPDATE shoots SET kind=$1, title=$2, credits=$3, story=$4 WHERE id=$5', [kind, clip(body.title, 120), JSON.stringify(credits), clip(body.story, TEXT_LIMITS.story), parseInt(body.id, 10)]);
           return res.json({ ok: true, id: parseInt(body.id, 10) });
         }
         const pos = (await one('SELECT coalesce(max(position),0)+1 AS p FROM shoots WHERE order_id=$1', [order.id])).p;
-        const s = await one('INSERT INTO shoots (order_id, position, kind, title, credits, story) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [order.id, pos, kind, clip(body.title, 120), JSON.stringify(credits), clip(body.story, 800)]);
+        const s = await one('INSERT INTO shoots (order_id, position, kind, title, credits, story) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [order.id, pos, kind, clip(body.title, 120), JSON.stringify(credits), clip(body.story, TEXT_LIMITS.story)]);
         return res.json({ ok: true, id: s.id });
       }
       case 'shoot-image': { // optional photographer portrait or company logo for the credit page (small file through the function)
