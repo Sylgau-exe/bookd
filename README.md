@@ -1,4 +1,4 @@
-# BOOKD — v1.43
+# BOOKD — v1.44
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -322,4 +322,17 @@ credit page that follows both printed the number, the kind and the title.
   credit page, set in `lib/layout.js`; drawn in `lib/pdf.js` and in the online proof, `my/index.html`).
 - The story gains the room the heading took, so a long story is printed larger on those pages.
 - Credit pages with no title page before them are unchanged. Existing proofs are unchanged until a new proof is built.
+
+## v1.44 — A title page of its own for every shoot (per-book setting)
+
+Asked by Yves for BK-1007: he wants the title of a shoot completely separate from its credits and text.
+
+- New choice in the admin, Order details: **Shoot title → With the credits** (as before, the default) or **On its own page**
+  (column `orders.title_split`).
+- On its own page: every shoot opens with a title page (number, kind, title), then one page with the credits and the
+  story, then its photos. The credits always follow their own title, so they need no fixed side: no photo is placed
+  small on a credit page and no page is left spare between shoots.
+- The book has one more page per shoot (BK-1007: 5 shoots, 31 photo pages -> 44 pages with one blank page before the
+  closing page to reach an even count).
+- Kept on duplicates and re-orders. Existing proofs are unchanged until a new proof is built.
 
