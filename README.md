@@ -1,4 +1,4 @@
-# BOOKD — v1.42
+# BOOKD — v1.43
 
 Public site (5 languages) + performer portal + admin back office (English).
 
@@ -308,3 +308,18 @@ biography at 1,200, with no warning.
   biography) had no room and was not printed. Before, a small photo with no room disappeared without a word.
 - A credit page with a small photo keeps 1.8 in for the photo; the story takes the rest.
 - The customer's on-screen proof follows the fitted size. The PDF stays the reference.
+
+## v1.43 — A section's number and title are no longer printed twice
+
+Reported by Yves on proof v5 of BK-1007: "Number 2 is there twice, page 9 and 10. Same for number 5, page 31 and 32."
+
+Cause: when a shoot has an even number of photo pages and no room for the small photo on its credit page (a long
+story, more common since v1.42), the next shoot starts with a title page on the right (v1.34). That title page and the
+credit page that follows both printed the number, the kind and the title.
+
+- The title page keeps the number, the kind and the title.
+- The credit page that follows a title page now starts directly with the credits, then the story (`afterOpener` on the
+  credit page, set in `lib/layout.js`; drawn in `lib/pdf.js` and in the online proof, `my/index.html`).
+- The story gains the room the heading took, so a long story is printed larger on those pages.
+- Credit pages with no title page before them are unchanged. Existing proofs are unchanged until a new proof is built.
+
