@@ -24,7 +24,8 @@ const EDITABLE = ['status', 'customer_name', 'customer_email', 'phone', 'lang', 
   'ship_name', 'ship_address', 'ship_city', 'ship_region', 'ship_postal', 'ship_country', 'printer', 'printer_order_id', 'tracking', 'notes', 'ship_level', 'template', 'ornament', 'ornament_color', 'photo_style', 'cover',
   'jacket', 'sponsor_name', 'sponsor_note', 'sponsor_logo', 'jacket_linen', 'jacket_foil', // v1.36 dust jacket edition
   'cover_plain', // v1.40 front cover with the photo only
-  'title_split']; // v1.44 a title page of its own for every shoot
+  'title_split', // v1.44 a title page of its own for every shoot
+  'jacket_style', 'jacket_intro', 'performer_logo', 'sponsor_text', 'sponsor_contact']; // v1.45 sponsor edition jacket
 
 async function loadOrder(id) {
   const order = await one('SELECT * FROM orders WHERE id=$1', [id]);
@@ -135,7 +136,11 @@ export default async function handler(req, res) {
           if (k === 'jacket_linen') v = lulu.linenKey(v);
           if (k === 'jacket_foil') v = lulu.foilKey(v);
           if (k === 'sponsor_name') v = clip(v, 60);
-          if (k === 'sponsor_logo') { v = clip(v, 400); if (v && !/^(https:\/\/|\/images\/)[^\s]+\.(png|jpe?g)$/i.test(v)) return fail(res, 400, 'Sponsor logo: a PNG or JPG, as a link (https://…) or a file of the site (/images/…).'); v = v || null; }
+          if (k === 'sponsor_logo' || k === 'performer_logo') { v = clip(v, 400); if (v && !/^(https:\/\/|\/images\/)[^\s]+\.(png|jpe?g)$/i.test(v)) return fail(res, 400, `${k === 'sponsor_logo' ? 'Sponsor' : 'Performer'} logo: a PNG or JPG, as a link (https://…) or a file of the site (/images/…).`); v = v || null; }
+          if (k === 'jacket_style') v = v === 'sponsor' ? 'sponsor' : 'standard'; // v1.45
+          if (k === 'jacket_intro') v = clip(v, 2000) || null;
+          if (k === 'sponsor_text') v = clip(v, 2500) || null;
+          if (k === 'sponsor_contact') v = clip(v, 400) || null;
           if (k === 'sponsor_note') v = clip(v, 300);
           if (typeof v === 'string') v = clip(v, 4000);
           vals.push(v); sets.push(`${k}=$${vals.length}`);
@@ -291,7 +296,6 @@ export default async function handler(req, res) {
         catch (e) { return fail(res, 400, e.message); }
         const costTxt = `${qt.total.toFixed(2)} ${qt.currency} incl. tax (books ${qt.books.toFixed(2)} + shipping ${qt.shipping.toFixed(2)} + fee ${qt.fulfillment.toFixed(2)} + tax ${qt.tax.toFixed(2)}, ${level})`;
         if (action === 'printer-quote') return res.json({ ok: true, quote: qt, level, text: costTxt, env: lulu.luluEnv(), cover, pod, luluPromo: (await getSetting('lulu_promo')) || '' });
-        if (pj) return fail(res, 400, 'Dust jacket edition: preview and Lulu price only for now. Ordering a jacket book is not switched on yet (first sample to be validated).');
         // v1.26: before paying Lulu, the admin confirms they checked Lulu promotions (and notes the code used, if any)
         if (!body.promoChecked) return fail(res, 400, 'Tick "I checked Lulu promotions" first (and note the promo code you will use, if any).');
         if (!o.balance_paid && !body.force) return fail(res, 400, `The balance isn't paid yet ($${balanceDue(o).toFixed(2)} USD). The customer pays it from their page after approving; for another payment method, tick "Balance paid" in the order details.`);
@@ -301,7 +305,7 @@ export default async function handler(req, res) {
         let pp;
         try { pp = await refreshPrintFiles(p, o, siteUrl(req), who); } catch (e) { return fail(res, 500, 'Could not regenerate the print files: ' + e.message); }
         let job;
-        try { job = await lulu.createJob({ ref: o.ref, title: `BOOKD — ${o.profile?.name || o.customer_name || o.ref}`, cover, quantity: o.copies || 1,
+        try { job = await lulu.createJob({ ref: o.ref, title: `BOOKD — ${o.profile?.name || o.customer_name || o.ref}`, cover, pod, quantity: o.copies || 1,
           interiorUrl: toAbs(pp.interior_url), coverUrl: toAbs(pp.cover_url), address, level }); }
         catch (e) { await logEvent(o.id, who, 'Lulu refused the print job: ' + e.message); return fail(res, 400, e.message); }
         const env = lulu.luluEnv();
