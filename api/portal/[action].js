@@ -2,6 +2,7 @@
 import { q, one, ensureSchema, logEvent, hasDb } from '../../lib/db.js';
 import { readJson, readRaw, fail, clip, siteUrl, handle, isEmail } from '../../lib/http.js';
 import { sendMail, adminInbox } from '../../lib/mail.js';
+import { balanceMail } from '../../lib/customer-mail.js';
 import { savePublic, removePublic, canClientUpload } from '../../lib/storage.js';
 import { PACKAGES, isLowRes, isTooSmall, upgradeSurcharge, shippingFor, coverOf, coverLabel, normCover, listPrice, isUpgrade, extraPrice, SHIP_USD, shipRegion } from '../../lib/pricing.js';
 import { countryCode } from '../../lib/lulu.js';
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
       const comments = proof ? await q('SELECT id, page, body, author, created_at FROM proof_comments WHERE proof_id=$1 ORDER BY created_at', [proof.id]) : [];
       const pkg = PACKAGES[order.package] || PACKAGES.signature, cover = coverOf(order);
       return res.json({ ok: true, uploadMode: canClientUpload() ? 'blob' : 'direct', kinds: KIND_LABELS,
-        order: { ref: order.ref, status: order.status, locked, customer_name: order.customer_name, package: order.package, packageLabel: pkg.label, cover, coverLabel: coverLabel(cover),
+        order: { ref: order.ref, status: order.status, locked, lang: order.lang || '', customer_name: order.customer_name, package: order.package, packageLabel: pkg.label, cover, coverLabel: coverLabel(cover),
           hardUpgrade: cover === 'soft' ? upgradeSurcharge(order.package, order.package, order.copies, 'soft', 'hard') : null,
           // v1.28 — order more copies of this book later (same approved book; other cover = new proof to approve)
           reorder: ['paid', 'printing', 'shipped', 'delivered'].includes(order.status) && hasStripe() && countryCode(order.ship_country)
@@ -63,6 +64,9 @@ export default async function handler(req, res) {
     if (action === 'assistant') { // v1.32 — "Need help?" (questions allowed even when the book is locked)
       try { const r = await runCustomerAssistant({ order, messages: body.messages }); return res.json({ ok: true, ...r }); }
       catch (e) { return fail(res, e.status || 500, e.message); }
+    }
+    if (action === 'lang') { // v1.49 — FR / EN chosen on the page: our emails follow (allowed on a locked book)
+      const l = body.lang === 'fr' ? 'fr' : 'en'; await q('UPDATE orders SET lang=$1 WHERE id=$2', [l, order.id]); return res.json({ ok: true, lang: l });
     }
     if (locked && !['proof-comment'].includes(action)) return fail(res, 403, 'This book is approved and locked. Write to us if you need a change.');
     // remember when the performer last changed something that is printed (to offer "Update my proof")
@@ -227,8 +231,7 @@ export default async function handler(req, res) {
           }
           const due = balanceDue(o2);
           if (!o2.balance_paid && due > 0 && o2.shipping_usd != null && stripeOn() && isEmail(o2.customer_email))
-            await sendMail({ to: o2.customer_email, subject: `Your BOOKD book is approved — balance to pay (${o2.ref})`,
-              text: `Hello ${o2.customer_name || ''},\n\nThank you for approving your proof! Your book goes to print as soon as the balance is paid: $${due.toFixed(2)} USD (book + shipping − what you already paid).\n\nPay it securely here:\n${siteUrl(req)}/my/?t=${o2.token}#proof\n\nBOOKD` });
+            await sendMail({ to: o2.customer_email, ...balanceMail(o2, due, `${siteUrl(req)}/my/?t=${o2.token}#proof`) });
         }
         await sendMail({ to: adminInbox(), subject: `[BOOKD] ${order.ref} — proof v${p.version} ${approve ? 'APPROVED' : 'changes requested'}`,
           text: `${order.customer_name} ${approve ? 'approved' : 'requested changes on'} proof v${p.version}.${body.note ? `\n\nNote: ${body.note}` : ''}\n\nOpen the admin: ${siteUrl(req)}/admin/#order/${order.id}` });

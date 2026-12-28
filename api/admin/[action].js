@@ -5,6 +5,7 @@ import { q, one, ensureSchema, logEvent, hasDb, getSetting, setSetting } from '.
 import { readJson, fail, clip, isEmail, siteUrl, handle } from '../../lib/http.js';
 import { sign, requireAdmin } from '../../lib/auth.js';
 import { sendMail, adminInbox } from '../../lib/mail.js';
+import { portalMail, proofMail } from '../../lib/customer-mail.js';
 import { PACKAGES, priceFor, STATUSES, isLowRes, isTooSmall, COVERS, HARD_SURCHARGE, HARD_EXTRA_SURCHARGE, normCover, coverOf, coverLabel } from '../../lib/pricing.js';
 import { buildLayout } from '../../lib/layout.js';
 import { buildPdfs } from '../../lib/pdf.js';
@@ -16,7 +17,7 @@ import { createOrder, balanceDue, duplicateOrder } from '../../lib/orders.js';
 import { buildProof, refreshPrintFiles } from '../../lib/proofs.js';
 import { hasStripe, stripeMode } from '../../lib/stripe.js';
 import { runAssistant, hasAssistant } from '../../lib/assistant.js';
-import { syncOrder } from '../../lib/shipping.js';
+import { syncOrder, shippedMail } from '../../lib/shipping.js';
 
 const token = () => crypto.randomBytes(24).toString('hex');
 const STATUS_KEYS = STATUSES.map(s => s[0]);
@@ -158,8 +159,7 @@ export default async function handler(req, res) {
         else await logEvent(id, who, 'Order details updated');
         if (body.status === 'shipped' && cur.status !== 'shipped' && cur.customer_email) {
           const tr = body.tracking || cur.tracking;
-          await sendMail({ to: cur.customer_email, subject: `Your BOOKD book is on its way (${cur.ref})`,
-            text: `Hello ${cur.customer_name || ''},\n\nYour BOOKD book has shipped.${tr ? `\nTracking: ${tr}` : ''}\n\nThank you!\nBOOKD` });
+          await sendMail({ to: cur.customer_email, ...shippedMail(cur, tr, null, siteUrl(req)) });
           await q('UPDATE orders SET ship_mail_at=now(), shipped_at=COALESCE(shipped_at, now()) WHERE id=$1', [id]);
           await logEvent(id, 'system', 'Shipping email sent to customer');
         }
@@ -216,8 +216,7 @@ export default async function handler(req, res) {
         const o = await one('SELECT * FROM orders WHERE id=$1', [parseInt(body.id, 10)]);
         if (!o || !isEmail(o.customer_email)) return fail(res, 400, 'Order needs a customer email');
         const url = `${siteUrl(req)}/my/?t=${o.token}`;
-        const r = await sendMail({ to: o.customer_email, subject: `Your BOOKD book — upload your photos (${o.ref})`,
-          text: `Hello ${o.customer_name || ''},\n\nThank you for choosing BOOKD! Use this private link to add your details, your shoots and your photos:\n\n${url}\n\nYou can come back to it any time. When everything is in, press "Send for layout".\n\nBOOKD` });
+        const r = await sendMail({ to: o.customer_email, ...portalMail(o, url) });
         if (o.status === 'new') await q(`UPDATE orders SET status='collecting', updated_at=now() WHERE id=$1`, [o.id]);
         await logEvent(o.id, who, r.skipped ? 'Portal link ready (email not configured — copy the link)' : 'Portal link emailed to customer');
         return res.json({ ok: true, url, emailed: !r.skipped });
@@ -264,9 +263,7 @@ export default async function handler(req, res) {
         await q(`UPDATE proofs SET status='superseded' WHERE order_id=$1 AND id<>$2 AND status IN ('draft','sent')`, [o.id, p.id]);
         await q(`UPDATE orders SET status='proof_sent', updated_at=now() WHERE id=$1`, [o.id]);
         const url = `${siteUrl(req)}/my/?t=${o.token}#proof`;
-        const r = isEmail(o.customer_email) ? await sendMail({ to: o.customer_email, subject: `Your BOOKD proof is ready (${o.ref}, version ${p.version})`,
-          text: note ? `${note}\n\n———\n\nYour proof (version ${p.version}, ${p.page_count} pages) is here. Flip through it, leave a comment on any page, then press APPROVE or "Ask for changes":\n\n${url}\n\nNothing is printed until you approve.\n\nBOOKD`
-            : `Hello ${o.customer_name || ''},\n\nYour book proof is ready to approve (version ${p.version}, ${p.page_count} pages).\n\nOpen it here, flip through it, leave a comment on any page, then press APPROVE or "Ask for changes":\n\n${url}\n\nNothing is printed until you approve.\n\nBOOKD`, replyTo: adminInbox() }) : { skipped: true };
+        const r = isEmail(o.customer_email) ? await sendMail({ to: o.customer_email, ...proofMail(o, p, url, note), replyTo: adminInbox() }) : { skipped: true };
         await logEvent(o.id, who, `Proof v${p.version} sent${note ? ' with a message' : ''}${r.skipped ? ' (email not configured — share the link)' : r.ok === false ? ' — EMAIL FAILED, share the link' : ` to customer — email sent to ${o.customer_email}`}`);
         return res.json({ ok: true, url });
       }
