@@ -19,6 +19,12 @@ window.onunhandledrejection = function (e) { console.error("BOOKD unhandled prom
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>
+// Dark "noir" theme (noir.css): only when the link asks for it (?theme=noir). It lasts for the visit (this tab), so the customer page after payment matches.
+(function () { try { var t = new URLSearchParams(location.search).get("theme"), s = sessionStorage; var back = /checkout\.stripe\.com/.test(document.referrer);
+  if (t === "noir") s.setItem("bookd-theme", "noir"); else if (t || !back) s.removeItem("bookd-theme");
+  if (s.getItem("bookd-theme") === "noir") document.documentElement.dataset.theme = "noir"; } catch (e) {} })();
+</script>
 <style>
 /* Layout: an editorial print shop. Crop marks, print specs and contact-sheet frame numbers frame each section; the sample book is the centrepiece. */
 :root{
@@ -290,7 +296,7 @@ section{padding-block:80px}
 .cv-pick label{position:relative;cursor:pointer}
 .cv-pick input{position:absolute;opacity:0;pointer-events:none}
 .cv-pick label>span{display:inline-block;padding:9px 16px;border:1.5px solid var(--ink);border-radius:999px;font-size:.92rem}
-.cv-pick input:checked+span{background:var(--ink);color:var(--bg,#fff)}
+.cv-pick input:checked+span{background:var(--ink);color:var(--paper)}
 .cv-pick input:focus-visible+span{outline:2px solid var(--accent,#FF5A7E);outline-offset:2px}
 .est-lines{display:grid;grid-template-columns:1fr auto;gap:8px 0;margin:20px 0 0;font-variant-numeric:tabular-nums}
 .est-lines dd{margin:0;text-align:right;padding-left:16px}
@@ -335,6 +341,7 @@ textarea{min-height:120px;resize:vertical}
 footer{border-top:1px solid var(--rule);padding-block:36px;font-size:.85rem;color:var(--muted)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </style>
+<link rel="stylesheet" href="/noir.css">
 </head>
 <body>
 
