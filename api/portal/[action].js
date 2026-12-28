@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       const comments = proof ? await q('SELECT id, page, body, author, created_at FROM proof_comments WHERE proof_id=$1 ORDER BY created_at', [proof.id]) : [];
       const pkg = PACKAGES[order.package] || PACKAGES.signature, cover = coverOf(order);
       return res.json({ ok: true, uploadMode: canClientUpload() ? 'blob' : 'direct', kinds: KIND_LABELS,
-        order: { ref: order.ref, status: order.status, locked, lang: order.lang || '', customer_name: order.customer_name, package: order.package, packageLabel: pkg.label, cover, coverLabel: coverLabel(cover),
+        order: { ref: order.ref, status: order.status, locked, lang: order.lang || '', book_lang: order.book_lang === 'fr' ? 'fr' : 'en', customer_name: order.customer_name, package: order.package, packageLabel: pkg.label, cover, coverLabel: coverLabel(cover),
           hardUpgrade: cover === 'soft' ? upgradeSurcharge(order.package, order.package, order.copies, 'soft', 'hard') : null,
           // v1.28 — order more copies of this book later (same approved book; other cover = new proof to approve)
           reorder: ['paid', 'printing', 'shipped', 'delivered'].includes(order.status) && hasStripe() && countryCode(order.ship_country)

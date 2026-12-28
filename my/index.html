@@ -530,7 +530,8 @@ function paneShip() {
   $('#f').onsubmit = async e => { e.preventDefault(); const ship = Object.fromEntries(new FormData(e.target)); await api('profile', { ship }); D.order.ship = { ...D.order.ship, ...ship }; const miss = shipMissing(D.order.ship); if (miss.length) { toast(tr('Saved — still missing:') + ' ' + miss.join(', ')); render(); return; } toast(tr('Saved')); step = 'shoots'; render(); };
 }
 /* 03 shoots */
-const CREDIT_DEFAULTS = ['Photographer', 'Makeup', 'Hair', 'Styling', 'Location', 'Date'];
+// v1.50 — these words are printed in the book: they follow the language of the book, not of this page
+const creditDefaults = () => D.order.book_lang === 'fr' ? ['Photographe', 'Maquillage', 'Coiffure', 'Stylisme', 'Lieu', 'Date'] : ['Photographer', 'Makeup', 'Hair', 'Styling', 'Location', 'Date'];
 function upKey() { const P = D.order.packages || {}, up = nextPackage(); return Object.keys(P).find(k => P[k] === up) || ''; }
 function nextPackage() {
   const P = D.order.packages || {}, cur = P[D.order.package] || {};
@@ -615,8 +616,8 @@ function paneShoots() {
   if (!D.shoots.length) wrap.innerHTML = `<p class="muted">${tr("No shoots yet. Start with your strongest one.")}</p>`;
   D.shoots.forEach(s => wrap.appendChild(shootCard(s)));
   $('#add-shoot').onclick = async () => {
-    const r = await api('shoot-save', { kind: 'editorial', title: '', credits: CREDIT_DEFAULTS.map(l => ({ label: l, value: '' })), story: '' });
-    D.shoots.push({ id: r.id, kind: 'editorial', title: '', credits: CREDIT_DEFAULTS.map(l => ({ label: l, value: '' })), story: '' }); render();
+    const r = await api('shoot-save', { kind: 'editorial', title: '', credits: creditDefaults().map(l => ({ label: l, value: '' })), story: '' });
+    D.shoots.push({ id: r.id, kind: 'editorial', title: '', credits: creditDefaults().map(l => ({ label: l, value: '' })), story: '' }); render();
   };
   const ub = $('#upgrade'); if (ub) ub.onclick = async () => {
     const up = nextPackage(); if (!confirm(tr('Move up to {p}: up to {n} photos and {g} pages.', { p: up.label, n: up.maxPhotos, g: up.pages }) + '\n\n' + tr('+{a} for the price difference, added to your balance (paid after you approve your proof). Nothing to pay now.', { a: m0(ub.dataset.add) }))) return;
@@ -633,7 +634,7 @@ function paneShoots() {
 function shootCard(s) {
   const el = document.createElement('div'); el.className = 'shoot';
   const ph = D.photos.filter(p => p.shoot_id === s.id);
-  const credits = (s.credits && s.credits.length ? s.credits : CREDIT_DEFAULTS.map(l => ({ label: l, value: '' })));
+  const credits = (s.credits && s.credits.length ? s.credits : creditDefaults().map(l => ({ label: l, value: '' })));
   el.innerHTML = `
     <div class="grid2"><label>${tr("Type")}<select name="kind" ${dis()}>${Object.entries(D.kinds).map(([k, l]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
     <label>${tr("Title (e.g. “Rose Bonbon” or the show’s name)")}<input name="title" value="${esc(s.title)}" ${dis()}></label></div>
