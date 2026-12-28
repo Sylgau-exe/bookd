@@ -12,6 +12,12 @@
 window.onerror = function (m, s, l) { console.error('Portal error:', m, s, l); return false; };
 window.onunhandledrejection = function (e) { console.error('Portal promise:', e.reason); };
 </script>
+<script>
+// Dark "noir" theme (noir.css): only when the link asks for it (?theme=noir). The home page passes it on for the visit (this tab).
+(function () { try { var t = new URLSearchParams(location.search).get("theme"), s = sessionStorage;
+  if (t === "noir") s.setItem("bookd-theme", "noir"); else if (t) s.removeItem("bookd-theme");
+  if (s.getItem("bookd-theme") === "noir") document.documentElement.dataset.theme = "noir"; } catch (e) {} })();
+</script>
 <style>
 /* Layout: a calm, guided workspace — four numbered steps (they are a real sequence), one card per step, photo grids per shoot, and the proof as page spreads. */
 #hp-fab{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--accent);color:var(--on-accent);border:0;border-radius:999px;padding:13px 20px;font:600 1rem/1 inherit;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
@@ -80,7 +86,7 @@ textarea{min-height:90px;resize:vertical}
 .th img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 .th .tag{position:absolute;left:5px;top:5px;font-family:var(--mono);font-size:.62rem;padding:2px 6px;border-radius:4px;background:var(--warn);color:#fff}
 .th .tag.cv{left:auto;right:5px;background:var(--accent)}
-.th .tag.bp{left:auto;right:5px;top:auto;bottom:34px;background:#17171C}
+.th .tag.bp{left:auto;right:5px;top:auto;bottom:75px;background:#17171C}
 .th .ops{display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:4px;gap:2px}
 .th .ops button{background:none;border:0;color:var(--ink);font-size:.82rem;font-weight:600;cursor:pointer;padding:5px 7px;border-radius:6px}
 .th .ops button:hover{background:var(--rule)}
@@ -151,6 +157,7 @@ textarea{min-height:90px;resize:vertical}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;z-index:50}
 .center{min-height:70vh;display:grid;place-items:center;text-align:center}
 </style>
+<link rel="stylesheet" href="/noir.css">
 </head>
 <body>
 <div id="toast" hidden></div>

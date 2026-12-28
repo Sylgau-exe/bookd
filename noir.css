@@ -1,0 +1,28 @@
+/* BOOKD "noir": the same site in the charcoal and black of the M3 site. Used only when a link asks for it (?theme=noir).
+   Every rule below starts with :root[data-theme="noir"], so the normal BOOKD never changes. */
+:root[data-theme="noir"]{color-scheme:dark;
+  --paper:#1c1c1c;--bg:#1c1c1c;--surface:#272727;--ink:#fff;--muted:#b8b8b8;--rule:#444;
+  --accent:#fff;--accent-soft:rgba(255,255,255,.09);--on-accent:#000;
+  --warn:#f0b35a;--warn-soft:rgba(240,179,90,.13);--good:#6fd6a0;--good-soft:rgba(111,214,160,.13)}
+/* the printed pages keep their real paper and colours */
+:root[data-theme="noir"] .pg{--accent:#B0123B}
+:root[data-theme="noir"] .mark i{color:#ff5a7e}
+/* home page: sections alternate black and charcoal, as on the M3 site */
+:root[data-theme="noir"] :is(#sample,#who,#packages,#contact){background:#0b0b0b;border-color:transparent}
+:root[data-theme="noir"] :is(#product,#how,#faq){border-color:transparent}
+:root[data-theme="noir"] footer{background:#0b0b0b}
+:root[data-theme="noir"] .hero h1 em{color:inherit}
+:root[data-theme="noir"] .btn:not(.primary):hover{background:rgba(255,255,255,.1)}
+:root[data-theme="noir"] .btn.primary:hover{background:#cfcfcf;border-color:#cfcfcf}
+:root[data-theme="noir"] :is(input,select,textarea){border-color:#5a5a5a}
+:root[data-theme="noir"] .cv-pick input:checked+span{color:#000}
+:root[data-theme="noir"] .err{color:#ff8fa6}
+:root[data-theme="noir"] .floor-shadow{background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent)}
+:root[data-theme="noir"] .board{box-shadow:0 30px 60px -28px #000,inset 0 0 0 1px rgba(255,255,255,.14)}
+:root[data-theme="noir"] .b3d :is(.back,.spine){background:#3a3a3a}
+/* customer page */
+:root[data-theme="noir"] .quota.over{background:rgba(255,120,145,.14);color:#ff9db1}
+:root[data-theme="noir"] .th .tag{color:#000}
+:root[data-theme="noir"] .th .tag.bp{color:#fff}
+:root[data-theme="noir"] .pg :is(.lr){color:#000}
+:root[data-theme="noir"] .board{background:linear-gradient(90deg,#3a3a3a,#4a4a4a 49%,#242424 50%,#4a4a4a 51%,#3a3a3a)}
